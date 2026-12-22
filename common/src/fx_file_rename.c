@@ -8,6 +8,7 @@
  *
  * SPDX-License-Identifier: MIT
  **************************************************************************/
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -296,6 +297,13 @@ UCHAR        not_a_file_attr;
            the new file name so it is used from now on.  */
         new_file_name =  (CHAR *)media_ptr -> fx_media_rename_buffer;
     }
+#endif
+
+#ifndef FX_MEDIA_DISABLE_SEARCH_CACHE
+
+    /* Invalidate the directory cache. A cached result returns a new name pointer into the
+       entry's own name buffer, which the free entry search overwrites.  */
+    media_ptr -> fx_media_last_found_name[0] =  FX_NULL;
 #endif
 
     /* Search the target directory for the same file name.  */
