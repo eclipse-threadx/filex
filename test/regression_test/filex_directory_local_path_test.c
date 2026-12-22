@@ -9,6 +9,8 @@
 /* SPDX-License-Identifier: MIT                                            */
 /***************************************************************************/
 
+/* Portions of this file were generated with AI assistance. */
+
 /* This FileX test concentrates on the local path operations.  */
 
 #ifndef FX_STANDALONE_ENABLE
@@ -342,7 +344,9 @@ static void    ftest_0_entry(ULONG thread_input)
 
 UINT        status;
 FX_LOCAL_PATH   local_path;
+FX_LOCAL_PATH   other_path;
 CHAR        *path_name;
+CHAR        long_name[FX_MAXIMUM_PATH + 32];
 CHAR        path_name_buffer[32];
 
     FX_PARAMETER_NOT_USED(thread_input);
@@ -588,6 +592,9 @@ CHAR        path_name_buffer[32];
         test_control_return(8);
     }
 
+    /* Fill the local path with the overflow marker, as leftover stack data could. A new local
+       path must not depend on its previous content.  */
+    memset(&local_path, '*', sizeof(local_path));
     status  = fx_directory_local_path_clear(&ram_disk);
     status += fx_directory_local_path_set(&ram_disk, &local_path, "RootDir04");
     status += fx_directory_local_path_set(&ram_disk, &local_path, "../RootDir03");
@@ -603,6 +610,25 @@ CHAR        path_name_buffer[32];
         printf("ERROR!\n");
         test_control_return(233);
     }
+
+    /* Set a relative path in a second, dirty local path. It starts from the current one.  */
+    memset(&other_path, '*', sizeof(other_path));
+    status = fx_directory_local_path_set(&ram_disk, &other_path, "../RootDir04");
+    status += fx_directory_local_path_get_copy(&ram_disk, path_name_buffer, sizeof(path_name_buffer));
+    return_if_fail((status == FX_SUCCESS) && (strcmp(path_name_buffer, "/RootDir04") == 0));
+
+    /* Set a path too long to record in a dirty local path. The string is still terminated.  */
+    strcpy(long_name, "/RootDir04");
+    while (strlen(long_name) < (sizeof(long_name) - 2))
+    {
+        strcat(long_name, "/.");
+    }
+    memset(&local_path, '#', sizeof(local_path));
+    status = fx_directory_local_path_set(&ram_disk, &local_path, long_name);
+    status += fx_directory_local_path_get(&ram_disk, &path_name);
+    return_if_fail((status == FX_SUCCESS) && (path_name[FX_MAXIMUM_PATH - 2] == '*'));
+    return_if_fail(path_name[FX_MAXIMUM_PATH - 1] == 0);
+    fx_directory_local_path_clear(&ram_disk);
 
     /* Close the media.  */
     status =  fx_media_close(&ram_disk);
@@ -803,12 +829,36 @@ void    filex_directory_local_path_application_define(void *first_unused_memory)
 #endif
 {
 
+FX_MEDIA      media = {0};
+FX_LOCAL_PATH local_path = {0};
+CHAR         *path_name = FX_NULL;
+UINT          status;
+
     FX_PARAMETER_NOT_USED(first_unused_memory);
 
-    /* Print out some test information banners.  */
-    printf("FileX Test:   Directory local path test..............................N/A\n");
+    /* Local paths are unavailable in standalone mode.  */
+    media.fx_media_id = FX_MEDIA_ID;
+    status = fx_directory_local_path_clear(&media);
+    if (status != FX_NOT_IMPLEMENTED)
+    {
+        test_control_return(1);
+        return;
+    }
+    status = fx_directory_local_path_get(&media, &path_name);
+    if (status != FX_NOT_IMPLEMENTED)
+    {
+        test_control_return(2);
+        return;
+    }
+    status = fx_directory_local_path_restore(&media, &local_path);
+    if (status != FX_NOT_IMPLEMENTED)
+    {
+        test_control_return(3);
+        return;
+    }
 
-    test_control_return(255);
+    printf("FileX Test:   Directory local path test..............................SUCCESS\n");
+    test_control_return(0);
 }
 
 #endif
