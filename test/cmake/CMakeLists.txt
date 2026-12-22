@@ -48,7 +48,8 @@ set(fault_tolerant_build_coverage ${FX_FAULT_TOLERANT_DEFINITIONS})
 set(standalone_build_coverage -DFX_STANDALONE_ENABLE)
 set(standalone_fault_tolerant_build_coverage ${FX_FAULT_TOLERANT_DEFINITIONS}
                                              -DFX_STANDALONE_ENABLE)
-set(no_cache_standalone_build -DFX_DISABLE_CACHE -DFX_STANDALONE_ENABLE)
+set(no_cache_standalone_build -DFX_DISABLE_CACHE -DFX_STANDALONE_ENABLE
+                              -DFX_FAT32_FORCE_RECOUNT)
 set(no_check_build -DFX_DISABLE_ERROR_CHECKING)
 set(no_cache_fault_tolerant_build ${no_cache_build} ${FX_FAULT_TOLERANT_DEFINITIONS})
 set(standalone_no_cache_fault_tolerant_build ${no_cache_build} ${FX_FAULT_TOLERANT_DEFINITIONS} -DFX_STANDALONE_ENABLE)
