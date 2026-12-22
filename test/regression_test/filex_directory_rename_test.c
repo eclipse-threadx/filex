@@ -251,6 +251,10 @@ static void    ftest_0_entry(ULONG thread_input)
     UINT        i;
     ULONG       parent_cluster;
     ULONG       dot_dot_cluster;
+    ULONG       dot_dot_sector;
+    UCHAR      *dot_dot_ptr;
+    UCHAR       dot_dot_copy[FX_DIR_ENTRY_SIZE];
+    static const CHAR damaged_names[3][4] = {"XX ", ".X ", "..X"};
 #ifndef FX_MEDIA_STATISTICS_DISABLE
     ULONG       entry_writes_before;
 #endif
@@ -607,6 +611,33 @@ static void    ftest_0_entry(ULONG thread_input)
     return_if_fail( status == FX_SUCCESS);
     status =  dot_dot_cluster_read("/DOTA/SUB2", &dot_dot_cluster);
     return_if_fail( (status == FX_SUCCESS) && (dot_dot_cluster == parent_cluster));
+
+    /* Rename the directory to its own name, with the search cache holding that name. The
+       directory stays reachable and ".." is unchanged.  */
+    status =  fx_directory_name_test(&ram_disk, "/DOTA/SUB2");
+    status += fx_directory_rename(&ram_disk, "/DOTA/SUB2", "/DOTA/SUB2");
+    return_if_fail( status == FX_SUCCESS);
+    status =  dot_dot_cluster_read("/DOTA/SUB2", &dot_dot_cluster);
+    return_if_fail( (status == FX_SUCCESS) && (dot_dot_cluster == parent_cluster));
+
+    /* Damage the ".." name on the media in three ways. The directory still moves to the root
+       and back, and the damaged entry is left untouched.  */
+    status =  directory_first_sector_get("/DOTA/SUB2", &dot_dot_sector);
+    return_if_fail( status == FX_SUCCESS);
+    dot_dot_ptr =  ram_disk_memory + (dot_dot_sector * ram_disk.fx_media_bytes_per_sector) + FX_DIR_ENTRY_SIZE;
+    for (i = 0; i < 3; i++)
+    {
+        status =  fx_media_cache_invalidate(&ram_disk);
+        return_if_fail( status == FX_SUCCESS);
+        memcpy(dot_dot_ptr, damaged_names[i], 3);
+        memcpy(dot_dot_copy, dot_dot_ptr, FX_DIR_ENTRY_SIZE);
+        status =  fx_directory_rename(&ram_disk, "/DOTA/SUB2", "/SUB2");
+        status += fx_directory_rename(&ram_disk, "/SUB2", "/DOTA/SUB2");
+        status += fx_media_cache_invalidate(&ram_disk);
+        return_if_fail( status == FX_SUCCESS);
+        return_if_fail( memcmp(dot_dot_copy, dot_dot_ptr, FX_DIR_ENTRY_SIZE) == 0);
+        memcpy(dot_dot_ptr, ".. ", 3);
+    }
 
     /* Case 1 with a read error: a move has to read the ".." entry, and
        that is the only read of the moved directory's own sector a move
