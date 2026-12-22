@@ -111,6 +111,7 @@ static void    ftest_0_entry(ULONG thread_input)
 {
 
 UINT        status;
+UINT        attributes;
 FX_FILE     open_file;
 CHAR        long_name1[FX_MAX_LONG_NAME_LEN+1];
 CHAR        long_name2[FX_MAX_LONG_NAME_LEN+1];
@@ -190,6 +191,14 @@ UINT        i;
     /* rename the files to lower case and upper case versions of themselves */
     status  = fx_file_rename(&ram_disk, "OURTEST", "ourtest");
     status += fx_file_rename(&ram_disk, "ourtest", "OURTEST");
+    return_if_fail( status == FX_SUCCESS);
+
+    /* Rename a file to its own name. A successful status does not prove that the
+       file kept its name, so check that it is still found.  */
+    status  = fx_file_rename(&ram_disk, "OURTEST", "OURTEST");
+    status += fx_file_attributes_read(&ram_disk, "OURTEST", &attributes);
+    status += fx_file_rename(&ram_disk, "/OURTEST", "/OURTEST");
+    status += fx_file_attributes_read(&ram_disk, "/OURTEST", &attributes);
     return_if_fail( status == FX_SUCCESS);
 
     /* try to rename a file into a subdirectory that does not exist */

@@ -9,12 +9,15 @@
 /* SPDX-License-Identifier: MIT                                            */
 /***************************************************************************/
 
+// Portions of this file were generated with AI assistance.
+
 /* This FileX test concentrates on the basic media format, open, close operation.  */
 
 #ifndef FX_STANDALONE_ENABLE
 #include   "tx_api.h"
 #endif
 #include   "fx_api.h"
+#include   "fx_utility.h"
 #include   <stdio.h>
 #include   "fx_ram_driver_test.h"
 
@@ -29,6 +32,7 @@ static TX_THREAD               ftest_0;
 #endif
 static FX_MEDIA                ram_disk;
 static FX_FILE                 my_file;
+static UINT                    fat_read_error;
 
 
 /* Define the counters used in the test application...  */
@@ -47,6 +51,8 @@ void    filex_media_format_open_close_application_define(void *first_unused_memo
 static void    ftest_0_entry(ULONG thread_input);
 
 VOID  _fx_ram_driver(FX_MEDIA *media_ptr);
+static VOID  fat_error_driver(FX_MEDIA *media_ptr);
+static UINT  fat32_recount_test(VOID);
 void  test_control_return(UINT status);
 
 
@@ -88,6 +94,86 @@ UCHAR    *pointer;
 #endif
 }
 
+
+
+/* Fail one FAT sector read, counted down by fat_read_error. Zero disables the failure.  */
+static VOID  fat_error_driver(FX_MEDIA *media_ptr)
+{
+
+    if ((fat_read_error != 0) && (media_ptr -> fx_media_driver_request == FX_DRIVER_READ) &&
+        (media_ptr -> fx_media_driver_sector_type == FX_FAT_SECTOR))
+    {
+        fat_read_error--;
+        if (fat_read_error == 0)
+        {
+            media_ptr -> fx_media_driver_status =  FX_IO_ERROR;
+            return;
+        }
+    }
+
+    _fx_ram_driver(media_ptr);
+}
+
+
+/* Open a FAT32 volume with a plausible but wrong free cluster count, and check when FileX
+   recounts. Returns zero, or the number of the failing case.  */
+static UINT  fat32_recount_test(VOID)
+{
+
+UCHAR *fat_sector;
+UCHAR *info_sector;
+ULONG  free_clusters;
+ULONG  expected;
+UINT   status;
+UINT   i;
+
+    status =  fx_media_format(&ram_disk, _fx_ram_driver, ram_disk_memory, cache_buffer,
+                              CACHE_SIZE, "MY_RAM_DISK", 2, 32, 0, 70665, 512, 1, 1, 1);
+    if (status != FX_SUCCESS)
+    {
+        return(100);
+    }
+
+    fat_sector =     ram_disk_memory + (_fx_utility_16_unsigned_read(&ram_disk_memory[14]) * 512);
+    info_sector =    ram_disk_memory + (_fx_utility_16_unsigned_read(&ram_disk_memory[48]) * 512);
+    free_clusters =  _fx_utility_32_unsigned_read(&info_sector[488]);
+
+    /* The cases are: clean volume, FAT marked dirty, boot sector marked dirty, and unreadable
+       FAT marker. The first FAT read follows the root directory, the second reads the marker.  */
+    for (i = 0; i < 4; i++)
+    {
+        fat_sector[7] =        (UCHAR)((i == 1) ? (fat_sector[7] & 0xF7) : (fat_sector[7] | 0x08));
+        ram_disk_memory[65] =  (UCHAR)((i == 2) ? 1 : 0);
+        fat_read_error =       (i == 3) ? 2 : 0;
+        _fx_utility_32_unsigned_write(&info_sector[488], free_clusters - 10);
+
+#ifdef FX_FAT32_FORCE_RECOUNT
+        expected =  free_clusters;
+#else
+        expected =  (i == 0) ? (free_clusters - 10) : free_clusters;
+#endif
+
+        status =  fx_media_open(&ram_disk, "RAM DISK", fat_error_driver, ram_disk_memory,
+                                cache_buffer, CACHE_SIZE);
+        if ((status != FX_SUCCESS) || (ram_disk.fx_media_available_clusters != expected) ||
+            (fat_read_error != 0))
+        {
+            return(101 + i);
+        }
+
+        /* Closing the media saves the corrected count and leaves the markers alone.  */
+        status =  fx_media_close(&ram_disk);
+        if ((status != FX_SUCCESS) ||
+            (_fx_utility_32_unsigned_read(&info_sector[488]) != expected) ||
+            ((fat_sector[7] & 0x08) != ((i == 1) ? 0x00 : 0x08)) ||
+            (ram_disk_memory[65] != ((i == 2) ? 1 : 0)))
+        {
+            return(111 + i);
+        }
+    }
+
+    return(0);
+}
 
 
 /* Define the test threads.  */
@@ -1010,6 +1096,14 @@ UCHAR       local_buffer[32];
         /* Error, return error code.  */
         printf("ERROR!\n");
         test_control_return(31);
+    }
+
+    /* Check when the free clusters of a FAT32 volume are recounted.  */
+    status =  fat32_recount_test();
+    if (status != 0)
+    {
+        printf("ERROR!\n");
+        test_control_return(status);
     }
 
     memset(ram_disk_memory, 0, sizeof(ram_disk_memory));

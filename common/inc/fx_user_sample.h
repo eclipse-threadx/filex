@@ -198,6 +198,13 @@
 /*#define FX_DISABLE_FORCE_MEMORY_OPERATION   */
 
 
+/* Defined, the free clusters of a FAT32 volume are counted on every media open, instead of only
+   when the volume is marked as not shut down cleanly. This detects a stale count after a power
+   loss, but makes opening a large volume slower.  */
+
+/*#define FX_FAT32_FORCE_RECOUNT   */
+
+
 /* Defined, build options is disabled.  */
 
 /*#define FX_DISABLE_BUILD_OPTIONS   */

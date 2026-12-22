@@ -344,7 +344,9 @@ static void    ftest_0_entry(ULONG thread_input)
 
 UINT        status;
 FX_LOCAL_PATH   local_path;
+FX_LOCAL_PATH   other_path;
 CHAR        *path_name;
+CHAR        long_name[FX_MAXIMUM_PATH + 32];
 CHAR        path_name_buffer[32];
 
     FX_PARAMETER_NOT_USED(thread_input);
@@ -590,6 +592,9 @@ CHAR        path_name_buffer[32];
         test_control_return(8);
     }
 
+    /* Fill the local path with the overflow marker, as leftover stack data could. A new local
+       path must not depend on its previous content.  */
+    memset(&local_path, '*', sizeof(local_path));
     status  = fx_directory_local_path_clear(&ram_disk);
     status += fx_directory_local_path_set(&ram_disk, &local_path, "RootDir04");
     status += fx_directory_local_path_set(&ram_disk, &local_path, "../RootDir03");
@@ -605,6 +610,25 @@ CHAR        path_name_buffer[32];
         printf("ERROR!\n");
         test_control_return(233);
     }
+
+    /* Set a relative path in a second, dirty local path. It starts from the current one.  */
+    memset(&other_path, '*', sizeof(other_path));
+    status = fx_directory_local_path_set(&ram_disk, &other_path, "../RootDir04");
+    status += fx_directory_local_path_get_copy(&ram_disk, path_name_buffer, sizeof(path_name_buffer));
+    return_if_fail((status == FX_SUCCESS) && (strcmp(path_name_buffer, "/RootDir04") == 0));
+
+    /* Set a path too long to record in a dirty local path. The string is still terminated.  */
+    strcpy(long_name, "/RootDir04");
+    while (strlen(long_name) < (sizeof(long_name) - 2))
+    {
+        strcat(long_name, "/.");
+    }
+    memset(&local_path, '#', sizeof(local_path));
+    status = fx_directory_local_path_set(&ram_disk, &local_path, long_name);
+    status += fx_directory_local_path_get(&ram_disk, &path_name);
+    return_if_fail((status == FX_SUCCESS) && (path_name[FX_MAXIMUM_PATH - 2] == '*'));
+    return_if_fail(path_name[FX_MAXIMUM_PATH - 1] == 0);
+    fx_directory_local_path_clear(&ram_disk);
 
     /* Close the media.  */
     status =  fx_media_close(&ram_disk);
