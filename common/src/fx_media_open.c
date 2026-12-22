@@ -8,6 +8,7 @@
  *
  * SPDX-License-Identifier: MIT
  **************************************************************************/
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -900,6 +901,7 @@ FX_INT_SAVE_AREA
     media_ptr -> fx_media_default_path.fx_path_directory.fx_dir_entry_short_name[0] =  0;
     media_ptr -> fx_media_default_path.fx_path_directory.fx_dir_entry_name[0] =        0;
     media_ptr -> fx_media_default_path.fx_path_string[0] =                      (CHAR)0;
+    media_ptr -> fx_media_default_path.fx_path_string[FX_MAXIMUM_PATH - 2] =      (CHAR)0;
     media_ptr -> fx_media_default_path.fx_path_string[FX_MAXIMUM_PATH - 1] =      (CHAR)0;
     media_ptr -> fx_media_default_path.fx_path_current_entry =                         0;
 
