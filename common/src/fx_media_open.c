@@ -8,6 +8,7 @@
  *
  * SPDX-License-Identifier: MIT
  **************************************************************************/
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -133,6 +134,7 @@ FX_CACHED_SECTOR *cache_entry_ptr;
 #endif /* FX_DISABLE_CACHE */
 UINT              status;
 UINT              additional_info_sector;
+UINT              fsinfo_trusted;
 UCHAR            *original_memory_ptr;
 ULONG             bytes_in_buffer;
 FX_INT_SAVE_AREA
@@ -326,6 +328,14 @@ FX_INT_SAVE_AREA
 
     /* Pickup the additional info sector number. This will only be used in FAT32 situations.  */
     additional_info_sector =  _fx_utility_16_unsigned_read(&media_ptr -> fx_media_driver_buffer[48]);
+
+    /* The free cluster count in that sector is only reliable if the boot sector does not mark
+       a FAT32 volume as dirty.  */
+#ifdef FX_FAT32_FORCE_RECOUNT
+    fsinfo_trusted =  FX_FALSE;
+#else
+    fsinfo_trusted =  ((media_ptr -> fx_media_driver_buffer[65] & 1U) == 0U) ? FX_TRUE : FX_FALSE;
+#endif
 
     /* Is there at least one?  */
     if (memory_size < media_ptr -> fx_media_bytes_per_sector)
@@ -609,6 +619,33 @@ FX_INT_SAVE_AREA
         media_ptr -> fx_media_memory_buffer_sector = (ULONG64)-1;
 #endif /* FX_DISABLE_CACHE */
 
+        /* Read the first FAT sector, whose second entry holds the clean shutdown bit.  */
+        media_ptr -> fx_media_driver_request =          FX_DRIVER_READ;
+        media_ptr -> fx_media_driver_status =           FX_IO_ERROR;
+        media_ptr -> fx_media_driver_buffer =           buffer_ptr;
+        media_ptr -> fx_media_driver_logical_sector =   media_ptr -> fx_media_reserved_sectors;
+        media_ptr -> fx_media_driver_sectors =          1;
+        media_ptr -> fx_media_driver_sector_type =      FX_FAT_SECTOR;
+
+#ifndef FX_MEDIA_STATISTICS_DISABLE
+
+        /* Increment the number of driver read sector(s) requests.  */
+        media_ptr -> fx_media_driver_read_requests++;
+#endif
+
+        /* If trace is enabled, insert this event into the trace buffer.  */
+        FX_TRACE_IN_LINE_INSERT(FX_TRACE_INTERNAL_IO_DRIVER_READ, media_ptr, media_ptr -> fx_media_reserved_sectors, 1, buffer_ptr, FX_TRACE_INTERNAL_EVENTS, 0, 0)
+
+        /* Invoke the driver to read the first FAT sector.  */
+        (media_ptr -> fx_media_driver_entry) (media_ptr);
+
+        /* Do not trust the count if the volume was not shut down cleanly, or if that is unknown.  */
+        if ((media_ptr -> fx_media_driver_status != FX_SUCCESS) ||
+            ((_fx_utility_32_unsigned_read(&media_ptr -> fx_media_driver_buffer[4]) & 0x08000000UL) == 0UL))
+        {
+            fsinfo_trusted =  FX_FALSE;
+        }
+
         /* Read the FAT32 additional information sector from the device.  */
         media_ptr -> fx_media_driver_request =          FX_DRIVER_READ;
         media_ptr -> fx_media_driver_status =           FX_IO_ERROR;
@@ -665,7 +702,8 @@ FX_INT_SAVE_AREA
                        cluster search.  */
                     if ((media_ptr -> fx_media_available_clusters > media_ptr -> fx_media_total_clusters) ||
                         (media_ptr -> fx_media_cluster_search_start > media_ptr -> fx_media_total_clusters + FX_FAT_ENTRY_START) ||
-                        (media_ptr -> fx_media_cluster_search_start < FX_FAT_ENTRY_START))
+                        (media_ptr -> fx_media_cluster_search_start < FX_FAT_ENTRY_START) ||
+                        (fsinfo_trusted == FX_FALSE))
                     {
 
                         /* Something is wrong, clear the available cluster count and search so the regular processing
@@ -900,6 +938,7 @@ FX_INT_SAVE_AREA
     media_ptr -> fx_media_default_path.fx_path_directory.fx_dir_entry_short_name[0] =  0;
     media_ptr -> fx_media_default_path.fx_path_directory.fx_dir_entry_name[0] =        0;
     media_ptr -> fx_media_default_path.fx_path_string[0] =                      (CHAR)0;
+    media_ptr -> fx_media_default_path.fx_path_string[FX_MAXIMUM_PATH - 2] =      (CHAR)0;
     media_ptr -> fx_media_default_path.fx_path_string[FX_MAXIMUM_PATH - 1] =      (CHAR)0;
     media_ptr -> fx_media_default_path.fx_path_current_entry =                         0;
 

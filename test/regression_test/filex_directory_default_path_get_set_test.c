@@ -8,6 +8,7 @@
 /*                                                                         */
 /* SPDX-License-Identifier: MIT                                            */
 /***************************************************************************/
+// Portions of this file were generated with AI assistance.
 
 /* This FileX test concentrates on the basic directory default path get/set operations.  */
 
@@ -592,6 +593,10 @@ UINT            i;
         test_control_return(22);
     }
 
+    /* Fill the default path with the overflow marker. Opening the media must clear it, or the
+       first relative path is not recorded.  */
+    memset(ram_disk.fx_media_default_path.fx_path_string, '*', FX_MAXIMUM_PATH);
+
     /* Open the ram_disk - with one logical sector cache!  */
     status =  fx_media_open(&ram_disk, "RAM DISK", _fx_ram_driver, ram_disk_memory, cache_buffer, 128);
 
@@ -603,6 +608,14 @@ UINT            i;
         printf("ERROR!\n");
         test_control_return(23);
     }
+
+    /* Set a relative path and check that it is recorded.  */
+    status =   fx_directory_create(&ram_disk, "RELATIVE");
+    status +=  fx_directory_default_set(&ram_disk, "RELATIVE");
+    status +=  fx_directory_default_get(&ram_disk, &path_ptr);
+    return_if_fail((status == FX_SUCCESS) && (strcmp(path_ptr, "\\RELATIVE") == 0));
+    status =  fx_directory_default_set(&ram_disk, "/");
+    return_if_fail(status == FX_SUCCESS);
 
     /* Create a sub-directory.  */
     status =  fx_directory_create(&ram_disk, "sub-directory-level_001");

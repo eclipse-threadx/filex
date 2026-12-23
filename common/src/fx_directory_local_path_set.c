@@ -8,6 +8,7 @@
  *
  * SPDX-License-Identifier: MIT
  **************************************************************************/
+// Portions of this file were generated with AI assistance.
 
 
 /**************************************************************************/
@@ -96,6 +97,9 @@ FX_DIR_ENTRY dir_entry;
 
     /* Setup the local path name buffer pointer.  */
     local_path_ptr -> fx_path_directory.fx_dir_entry_name =  local_path_ptr -> fx_path_name_buffer;
+
+    /* Terminate the path string, since a path that fills it is not terminated later.  */
+    local_path_ptr -> fx_path_string[FX_MAXIMUM_PATH - 1] =  (CHAR)0;
 
     /* Clear the short name string.  */
     dir_entry.fx_dir_entry_short_name[0] =  (CHAR)0;
@@ -209,6 +213,10 @@ FX_DIR_ENTRY dir_entry;
                         i++;
 
                     } while (i < FX_MAXIMUM_PATH);
+
+                    /* Copy the overflow marker, which follows the end of a shorter string.  */
+                    local_path_ptr -> fx_path_string[FX_MAXIMUM_PATH - 2] =
+                        ((FX_LOCAL_PATH *)_tx_thread_current_ptr -> tx_thread_filex_ptr) -> fx_path_string[FX_MAXIMUM_PATH - 2];
                 }
                 else
                 {
@@ -240,6 +248,10 @@ FX_DIR_ENTRY dir_entry;
                         i++;
 
                     } while (i < FX_MAXIMUM_PATH);
+
+                    /* Copy the overflow marker, which follows the end of a shorter string.  */
+                    local_path_ptr -> fx_path_string[FX_MAXIMUM_PATH - 2] =
+                        media_ptr -> fx_media_default_path.fx_path_string[FX_MAXIMUM_PATH - 2];
                 }
             }
 
