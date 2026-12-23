@@ -244,6 +244,7 @@ UINT status;
     sector[0] = (UCHAR)0xEB;
     sector[2] = (UCHAR)0x00;
     sector[0x16] = (UCHAR)1;
+    sector[0x13] = (UCHAR)0x10;
     sector[510] = (UCHAR)0x55;
     sector[511] = (UCHAR)0xAA;
     sector[TEST_PARTITION_OFFSET + TEST_PARTITION_TYPE_OFFSET] = (UCHAR)0x0B;
@@ -325,6 +326,7 @@ UINT status;
     (void)memset(sector, 0, sizeof(sector));
     sector[0] = (UCHAR)0xEB;
     sector[2] = (UCHAR)0x90;
+    sector[0x13] = (UCHAR)0x10;
     sector[510] = (UCHAR)0x55;
     sector[511] = (UCHAR)0xAA;
     sector[TEST_PARTITION_OFFSET + TEST_PARTITION_TYPE_OFFSET] = (UCHAR)0x0B;
@@ -371,10 +373,42 @@ UINT status;
     (void)memset(sector, 0, sizeof(sector));
     sector[510] = (UCHAR)0x55;
     sector[511] = (UCHAR)0x00;
+    sector[TEST_PARTITION_OFFSET + TEST_PARTITION_TYPE_OFFSET] = (UCHAR)0x0B;
+    sector[TEST_PARTITION_OFFSET + TEST_PARTITION_START_OFFSET] = (UCHAR)7;
+    sector[TEST_PARTITION_OFFSET + TEST_PARTITION_SIZE_OFFSET] = (UCHAR)9;
     status = _fx_partition_offset_calculate_extended(&media, sector, 0, &start, &size);
     if (status != FX_NOT_FOUND)
     {
         test_control_return((UINT)25);
+        return;
+    }
+
+    /* Primary partition table signature: 511 == 0xAA but 510 != 0x55.  */
+    sector[510] = (UCHAR)0x00;
+    sector[511] = (UCHAR)0xAA;
+    status = _fx_partition_offset_calculate_extended(&media, sector, 0, &start, &size);
+    if (status != FX_NOT_FOUND)
+    {
+        test_control_return((UINT)32);
+        return;
+    }
+
+    /* Primary partition: only partition_start requested.  */
+    sector[510] = (UCHAR)0x55;
+    start = (ULONG)0;
+    status = _fx_partition_offset_calculate_extended(&media, sector, 0, &start, FX_NULL);
+    if ((status != FX_SUCCESS) || (start != (ULONG)7))
+    {
+        test_control_return((UINT)33);
+        return;
+    }
+
+    /* Primary partition: only partition_size requested.  */
+    size = (ULONG)0;
+    status = _fx_partition_offset_calculate_extended(&media, sector, 0, FX_NULL, &size);
+    if ((status != FX_SUCCESS) || (size != (ULONG)9))
+    {
+        test_control_return((UINT)34);
         return;
     }
 
@@ -426,6 +460,7 @@ UINT status;
     sector[511] = (UCHAR)0xAA;
     sector[TEST_PARTITION_OFFSET + TEST_PARTITION_TYPE_OFFSET] = (UCHAR)0x05;
     sector[TEST_PARTITION_OFFSET + TEST_PARTITION_START_OFFSET] = (UCHAR)7;
+    start = (ULONG)0;
     status = _fx_partition_offset_calculate_extended(&media, sector, 4, &start, FX_NULL);
     if ((status != FX_SUCCESS) || (start != (ULONG)10))
     {
@@ -438,6 +473,7 @@ UINT status;
     sector[511] = (UCHAR)0xAA;
     sector[TEST_PARTITION_OFFSET + TEST_PARTITION_TYPE_OFFSET] = (UCHAR)0x05;
     sector[TEST_PARTITION_OFFSET + TEST_PARTITION_START_OFFSET] = (UCHAR)7;
+    size = (ULONG)0;
     status = _fx_partition_offset_calculate_extended(&media, sector, 4, FX_NULL, &size);
     if ((status != FX_SUCCESS) || (size != (ULONG)9))
     {
