@@ -9,6 +9,8 @@
  * SPDX-License-Identifier: MIT
  **************************************************************************/
 
+// Portions of this file were generated with AI assistance.
+
 
 /**************************************************************************/
 /**************************************************************************/
@@ -418,6 +420,15 @@ UINT              status;
 
         /* Flush and invalidate any entries in the cache that are in this direct I/O read request range.  */
         _fx_utility_logical_sector_flush(media_ptr, logical_sector, (ULONG64) sectors, FX_TRUE);
+#else
+
+        /* Determine if the read replaces the contents of the internal media buffer.  */
+        if (buffer_ptr == media_ptr -> fx_media_memory_buffer)
+        {
+
+            /* Yes, forget the sector it held, since a failed read can still change the buffer.  */
+            media_ptr -> fx_media_memory_buffer_sector =  (ULONG64)-1;
+        }
 #endif /* FX_DISABLE_CACHE */
 
 #ifndef FX_MEDIA_STATISTICS_DISABLE
