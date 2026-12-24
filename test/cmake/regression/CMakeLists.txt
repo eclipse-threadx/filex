@@ -172,6 +172,9 @@ foreach(test_case ${regression_test_cases})
   add_test(NAME ${CMAKE_BUILD_TYPE}::${test_name} COMMAND ${test_target})
 endforeach()
 
+set_tests_properties(${CMAKE_BUILD_TYPE}::filex_file_rename_test
+                     PROPERTIES FAIL_REGULAR_EXPRESSION "Tests Failed: +[1-9]")
+
 # These two tests write or corrupt large amounts of data on a 900 MB RAM disk and are
 # inherently slow (≈95 s and ≈330 s on Windows).  Override the default 60-second ctest
 # timeout so that they are not mis-reported as failures.
