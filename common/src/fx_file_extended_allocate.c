@@ -526,6 +526,13 @@ ULONG                  trace_timestamp;
     status = _fx_fault_tolerant_transaction_end(media_ptr);
 #endif /* FX_ENABLE_FAULT_TOLERANT */
 
+#if !defined(FX_DONT_UPDATE_OPEN_FILES) && (defined(FX_UPDATE_FILE_SIZE_ON_ALLOCATE) || defined(FX_ENABLE_FAULT_TOLERANT))
+    if (status == FX_SUCCESS)
+    {
+        _fx_file_update_allocated_readers(file_ptr);
+    }
+#endif
+
     /* Release media protection.  */
     FX_UNPROTECT
 
