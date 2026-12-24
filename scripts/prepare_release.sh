@@ -13,7 +13,7 @@
 #   3. Updates port version strings in all fx_port.h files
 #      (commit: "Updated port version strings")
 #
-# Copyright (C) 2026 Eclipse ThreadX contributors
+# Copyright (c) 2026 Eclipse ThreadX contributors
 # SPDX-License-Identifier: MIT
 # Portions of this file were generated with AI assistance.
 
