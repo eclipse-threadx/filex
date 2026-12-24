@@ -185,6 +185,7 @@ void    filex_fault_tolerant_unicode_file_rename_redo_log_interrupt_test_applica
 void    filex_media_format_open_close_application_define(void *);
 void    filex_media_multiple_format_open_close_application_define(void *first_unused_memory);
 void    filex_media_flush_application_define(void *first_unused_memory);
+void    filex_media_buffer_sector_application_define(void *first_unused_memory);
 void    filex_media_abort_application_define(void *first_unused_memory);
 void    filex_media_cache_invalidate_application_define(void *first_unused_memory);
 void    filex_media_volume_get_set_application_define(void *first_unused_memory);
@@ -333,6 +334,7 @@ TEST_ENTRY  test_control_tests[] =
     {filex_media_format_open_close_application_define, TEST_TIMEOUT_LOW},
     {filex_media_multiple_format_open_close_application_define, TEST_TIMEOUT_LOW},
     {filex_media_flush_application_define, TEST_TIMEOUT_LOW},
+    {filex_media_buffer_sector_application_define, TEST_TIMEOUT_LOW},
     {filex_media_abort_application_define, TEST_TIMEOUT_LOW},
     {filex_media_cache_invalidate_application_define, TEST_TIMEOUT_LOW},
     {filex_media_volume_directory_entry_application_define, TEST_TIMEOUT_LOW},
