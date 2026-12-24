@@ -80,6 +80,9 @@ UINT _fx_file_write(FX_FILE *file_ptr, VOID *buffer_ptr, ULONG size);
 UINT _fx_file_write_notify_set(FX_FILE *file_ptr, VOID (*file_write_notify)(FX_FILE *));
 UINT _fx_file_extended_allocate(FX_FILE *file_ptr, ULONG64 size);
 UINT _fx_file_extended_best_effort_allocate(FX_FILE *file_ptr, ULONG64 size, ULONG64 *actual_size_allocated);
+#if !defined(FX_DONT_UPDATE_OPEN_FILES) && (defined(FX_UPDATE_FILE_SIZE_ON_ALLOCATE) || defined(FX_ENABLE_FAULT_TOLERANT))
+VOID _fx_file_update_allocated_readers(FX_FILE *file_ptr);
+#endif
 UINT _fx_file_extended_relative_seek(FX_FILE *file_ptr, ULONG64 byte_offset, UINT seek_from);
 UINT _fx_file_extended_seek(FX_FILE *file_ptr, ULONG64 byte_offset);
 UINT _fx_file_extended_truncate(FX_FILE *file_ptr, ULONG64 size);
