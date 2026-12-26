@@ -21,6 +21,7 @@
 #include   "fx_fault_tolerant.h"
 #include   "fx_utility.h"
 #include   <stdio.h>
+#include   <string.h>
 
 #define     DEMO_STACK_SIZE         8192
 #define     CACHE_SIZE              16*128
@@ -112,7 +113,13 @@ static void    ftest_0_entry(ULONG thread_input)
 
 UINT        status;
 UINT        attributes;
+#ifndef FX_DONT_UPDATE_OPEN_FILES
 FX_FILE     open_file;
+CHAR        readback[8];
+CHAR        alias_before[FX_MAX_SHORT_NAME_LEN];
+CHAR        alias_after[FX_MAX_SHORT_NAME_LEN];
+ULONG       actual;
+#endif
 CHAR        long_name1[FX_MAX_LONG_NAME_LEN+1];
 CHAR        long_name2[FX_MAX_LONG_NAME_LEN+1];
 UINT        i;
@@ -224,6 +231,16 @@ UINT        i;
     status += fx_file_rename(&ram_disk, "OPEN_FILE", "NEW_OPEN_FILE");
     return_if_fail( status == FX_SUCCESS);
 
+    return_if_fail(fx_file_write(&open_file, "old", 3) == FX_SUCCESS);
+    return_if_fail(fx_file_rename(&ram_disk, "NEW_OPEN_FILE", "/subdir1/MOVED.BIN") == FX_SUCCESS);
+    return_if_fail(fx_file_create(&ram_disk, "/subdir1/KEEP.BIN") == FX_SUCCESS);
+    return_if_fail(fx_file_create(&ram_disk, "NEW_OPEN_FILE") == FX_SUCCESS);
+    return_if_fail(fx_file_open(&ram_disk, &my_file, "NEW_OPEN_FILE", FX_OPEN_FOR_WRITE) == FX_SUCCESS);
+    return_if_fail(fx_file_write(&my_file, "keep", 4) == FX_SUCCESS);
+    return_if_fail(fx_file_close(&my_file) == FX_SUCCESS);
+    return_if_fail(fx_file_write(&open_file, "new", 3) == FX_SUCCESS);
+    return_if_fail(fx_file_close(&open_file) == FX_SUCCESS);
+
 #endif
 
     /* move the file through the subdirectories */
@@ -241,6 +258,34 @@ UINT        i;
     /* Close the media.  */
     status =  fx_media_close(&ram_disk);
     return_if_fail( status == FX_SUCCESS);
+
+#ifndef FX_DONT_UPDATE_OPEN_FILES
+    return_if_fail(fx_media_open(&ram_disk, "RAM DISK", _fx_ram_driver, ram_disk_memory,
+                                 cache_buffer, CACHE_SIZE) == FX_SUCCESS);
+    return_if_fail(fx_file_attributes_read(&ram_disk, "/subdir1/KEEP.BIN", &attributes) == FX_SUCCESS);
+    return_if_fail(fx_file_open(&ram_disk, &my_file, "/subdir1/MOVED.BIN", FX_OPEN_FOR_READ) == FX_SUCCESS);
+    return_if_fail(fx_file_read(&my_file, readback, sizeof(readback), &actual) == FX_SUCCESS);
+    return_if_fail(actual == 6 && memcmp(readback, "oldnew", 6) == 0);
+    return_if_fail(fx_file_close(&my_file) == FX_SUCCESS);
+    return_if_fail(fx_file_open(&ram_disk, &my_file, "NEW_OPEN_FILE", FX_OPEN_FOR_READ) == FX_SUCCESS);
+    return_if_fail(fx_file_read(&my_file, readback, sizeof(readback), &actual) == FX_SUCCESS);
+    return_if_fail(actual == 4 && memcmp(readback, "keep", 4) == 0);
+    return_if_fail(fx_file_close(&my_file) == FX_SUCCESS);
+    return_if_fail(fx_file_open(&ram_disk, &my_file, "/subdir1/MOVED.BIN", FX_OPEN_FOR_WRITE) == FX_SUCCESS);
+    return_if_fail(fx_file_rename(&ram_disk, "/subdir1/MOVED.BIN", "/subdir1/.Moved document.bin") == FX_SUCCESS);
+    return_if_fail(fx_directory_short_name_get(&ram_disk, "/subdir1/.Moved document.bin", alias_before) == FX_SUCCESS);
+    return_if_fail(fx_file_write(&my_file, "A", 1) == FX_SUCCESS);
+    return_if_fail(fx_file_close(&my_file) == FX_SUCCESS);
+    return_if_fail(fx_media_close(&ram_disk) == FX_SUCCESS);
+
+    return_if_fail(fx_media_open(&ram_disk, "RAM DISK", _fx_ram_driver, ram_disk_memory,
+                                 cache_buffer, CACHE_SIZE) == FX_SUCCESS);
+    return_if_fail(fx_directory_short_name_get(&ram_disk, "/subdir1/.Moved document.bin", alias_after) == FX_SUCCESS);
+    return_if_fail(strcmp(alias_before, alias_after) == 0);
+    return_if_fail(fx_file_attributes_read(&ram_disk, "/subdir1/.Moved document.bin", &attributes) == FX_SUCCESS);
+    return_if_fail((attributes & FX_HIDDEN) != 0);
+    return_if_fail(fx_media_close(&ram_disk) == FX_SUCCESS);
+#endif
 
     /* Format the media.  This needs to be done before opening it!  */
     status =  fx_media_format(&ram_disk,
