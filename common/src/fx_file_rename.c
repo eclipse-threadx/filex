@@ -476,10 +476,13 @@ UCHAR        not_a_file_attr;
 
             /* Yes, the file being renamed is already open.  Update the file's
                information so that it is kept current.  */
-            search_ptr -> fx_file_dir_entry.fx_dir_entry_cluster =      new_dir_entry.fx_dir_entry_cluster;
-            search_ptr -> fx_file_dir_entry.fx_dir_entry_file_size =    new_dir_entry.fx_dir_entry_file_size;
-            search_ptr -> fx_file_dir_entry.fx_dir_entry_log_sector =   new_dir_entry.fx_dir_entry_log_sector;
-            search_ptr -> fx_file_dir_entry.fx_dir_entry_byte_offset =  new_dir_entry.fx_dir_entry_byte_offset;
+            search_ptr -> fx_file_dir_entry.fx_dir_entry_long_name_present =  new_dir_entry.fx_dir_entry_long_name_present;
+            search_ptr -> fx_file_dir_entry.fx_dir_entry_long_name_shorted =  new_dir_entry.fx_dir_entry_long_name_shorted;
+            search_ptr -> fx_file_dir_entry.fx_dir_entry_short_name[0] =      0;
+            search_ptr -> fx_file_dir_entry.fx_dir_entry_number =             new_dir_entry.fx_dir_entry_number;
+            search_ptr -> fx_file_dir_entry.fx_dir_entry_attributes =         new_dir_entry.fx_dir_entry_attributes;
+            search_ptr -> fx_file_dir_entry.fx_dir_entry_log_sector =         new_dir_entry.fx_dir_entry_log_sector;
+            search_ptr -> fx_file_dir_entry.fx_dir_entry_byte_offset =        new_dir_entry.fx_dir_entry_byte_offset;
 
             /* Copy the new name into the file's name buffer.  */
             i =  0;
