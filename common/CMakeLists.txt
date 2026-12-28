@@ -68,6 +68,7 @@ target_sources(${PROJECT_NAME} PRIVATE
 	${CMAKE_CURRENT_LIST_DIR}/src/fx_file_seek.c
 	${CMAKE_CURRENT_LIST_DIR}/src/fx_file_truncate.c
 	${CMAKE_CURRENT_LIST_DIR}/src/fx_file_truncate_release.c
+    ${CMAKE_CURRENT_LIST_DIR}/src/fx_file_update_allocated_readers.c
 	${CMAKE_CURRENT_LIST_DIR}/src/fx_file_write.c
 	${CMAKE_CURRENT_LIST_DIR}/src/fx_file_write_notify_set.c
 	${CMAKE_CURRENT_LIST_DIR}/src/fx_media_abort.c
