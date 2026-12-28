@@ -9,6 +9,8 @@
  * SPDX-License-Identifier: MIT
  **************************************************************************/
 
+// Portions of this file were generated with AI assistance.
+
 
 /**************************************************************************/
 /**************************************************************************/
@@ -204,6 +206,9 @@ FX_INT_SAVE_AREA
         (media_ptr -> fx_media_sector_cache_list_ptr) -> fx_cached_sector_valid =  FX_FALSE;
 #else
         buffer_ptr =  media_ptr -> fx_media_memory_buffer;
+
+        /* The buffer is about to be overwritten, so it no longer holds the sector last read.  */
+        media_ptr -> fx_media_memory_buffer_sector =  (ULONG64)-1;
 #endif /* FX_DISABLE_CACHE */
 
         /* Read the FAT32 additional information sector from the device.  */

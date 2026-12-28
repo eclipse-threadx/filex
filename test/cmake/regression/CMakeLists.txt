@@ -115,6 +115,7 @@ set(regression_test_cases
     ${SOURCE_DIR}/filex_media_cache_invalidate_test.c
     ${SOURCE_DIR}/filex_media_check_test.c
     ${SOURCE_DIR}/filex_media_flush_test.c
+    ${SOURCE_DIR}/filex_media_buffer_sector_test.c
     ${SOURCE_DIR}/filex_media_format_open_close_test.c
     ${SOURCE_DIR}/filex_media_multiple_open_close_test.c
     ${SOURCE_DIR}/filex_media_read_write_sector_test.c
@@ -171,6 +172,11 @@ foreach(test_case ${regression_test_cases})
   set_target_properties(${test_target} PROPERTIES OUTPUT_NAME ${test_name})
   add_test(NAME ${CMAKE_BUILD_TYPE}::${test_name} COMMAND ${test_target})
 endforeach()
+
+# The standalone test harness exits with 0 even if a test fails, so check the output as well.
+set_tests_properties(
+  ${CMAKE_BUILD_TYPE}::filex_media_buffer_sector_test
+  PROPERTIES FAIL_REGULAR_EXPRESSION "ERROR!")
 
 # These two tests write or corrupt large amounts of data on a 900 MB RAM disk and are
 # inherently slow (≈95 s and ≈330 s on Windows).  Override the default 60-second ctest

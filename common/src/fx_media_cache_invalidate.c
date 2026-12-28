@@ -9,6 +9,8 @@
  * SPDX-License-Identifier: MIT
  **************************************************************************/
 
+// Portions of this file were generated with AI assistance.
+
 
 /**************************************************************************/
 /**************************************************************************/
@@ -116,6 +118,12 @@ UINT i;
 
     /* Call the logical sector flush to invalidate the logical sector cache.  */
     status =  _fx_utility_logical_sector_flush(media_ptr, ((ULONG64) 1), (ULONG64) (media_ptr -> fx_media_total_sectors), FX_TRUE);
+
+#ifdef FX_DISABLE_CACHE
+
+    /* Without the logical sector cache, forget the sector held in the internal media buffer.  */
+    media_ptr -> fx_media_memory_buffer_sector =  (ULONG64)-1;
+#endif /* FX_DISABLE_CACHE */
 
     /* Release media protection.  */
     FX_UNPROTECT
